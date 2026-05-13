@@ -1,0 +1,109 @@
+{
+  "name": "Email Reader",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "// Replace 'body' with the actual field name from your email trigger$input.first().json.textHtml\nconst emailText = $input.first().json.textPlain|| $input.first().json.text || $input.first().json.plain || \"\";\n\nif (!emailText) {\n  throw new Error(\"No email body found. Check input field name.\");\n}\n\nfunction extractTicketFields(text) {\n  // Normalize: replace all line breaks with \\n, collapse multiple spaces\n  const normalized = text.replace(/\\r\\n/g, '\\n').replace(/[ \\t]+/g, ' ');\n  \n  // Patterns – now more flexible with optional '#' and optional spaces\n  const patterns = {\n    reporte: /#?\\s*REPORTE\\s*:\\s*([^\\n]+)/i,\n    modelo: /#?\\s*MODELO\\s*:\\s*([^\\n]+)/i,\n    serie: /#?\\s*SERIE\\s*:\\s*([^\\n]+)/i,\n    cliente: /CLIENTE\\s*:\\s*([^\\n]+)/i,\n    area: /AREA\\s*:\\s*([^\\n]+)/i,\n    alias_servicio: /#?\\s*ALIAS\\/SERVICIO\\s*:\\s*([^\\n]+)/i,\n    \n    asunto: /ASUNTO\\s*:\\s*([^\\n]+)/i,\n    usuario: /USUARIO\\s*:\\s*([^\\n]+)/i,\n    telefono: /TELEFONO\\s*:\\s*([^\\n]+)/i,\n    falla_solicitud: /FALLA O SOLICITUD\\s*:\\s*([^\\n]+)/i,\n    reporte_proveedor: /REPORTE DE PROVEEDOR\\s*:\\s*([^\\n]+)/i\n  };\n  \n  const result = {};\n  for (const [key, regex] of Object.entries(patterns)) {\n    const match = normalized.match(regex);\n    if (match && match[1]) {\n      // Trim and clean up extra spaces inside the captured value\n      let value = match[1].trim();\n      value = value.replace(/\\s+/g, ' ');\n      result[key] = value;\n    } else {\n      result[key] = null;\n    }\n  }\n  return result;\n}\n\nconst extracted = extractTicketFields(emailText);\nreturn [{ json: extracted }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        -32
+      ],
+      "id": "89a13e3d-92b5-4513-8615-38621fb746d2",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://back:3001/api/n8n/tickets",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "tu_clave_secreta"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "[\n  {\n    \"reporte\": \"473310\",\n    \"modelo\": \"EMODATA\",\n    \"serie\": \"EMDT052\",\n    \"cliente\": \"HGR 220 Toluca\",\n    \"area\": \"LABORATORIO\",\n    \"alias_servicio\": \"10868\",\n    \"asunto\": \"RE: CORRECTIVO 473310 EMODATA HGR 220 Toluca\",\n    \"usuario\": \"DRA.LOURDES OROZCO\",\n    \"telefono\": \"8117447290\",\n    \"falla_solicitud\": \"SE ROMPIÓ EL RODILLO DE ETIQUETADORA\",\n    \"reporte_proveedor\": \"PENDIENTE\"\n  }\n]",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        368,
+        -32
+      ],
+      "id": "2c215bd4-c276-4680-9f44-5a7b88385562",
+      "name": "ticketCreation"
+    },
+    {
+      "parameters": {
+        "options": {
+          "forceReconnect": 1
+        }
+      },
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.1,
+      "position": [
+        -16,
+        -32
+      ],
+      "id": "59abbcda-50f8-43b5-851e-a7542dc3e37c",
+      "name": "Email Trigger (IMAP)",
+      "retryOnFail": true,
+      "credentials": {
+        "imap": {
+          "id": "DLngQQeq5u68qugK",
+          "name": "IMAP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "ticketCreation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ticketCreation": {
+      "main": [
+        []
+      ]
+    },
+    "Email Trigger (IMAP)": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "ee4cebb1-ce97-4826-bcfa-67fa648759d4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "bdf2e30751dee0a16efa10fc0b29687510aa0c056901ddbbd52bd709df2877a7"
+  },
+  "id": "Qre8TGhDZvlOFzik",
+  "tags": []
+}

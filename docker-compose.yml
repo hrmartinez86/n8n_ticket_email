@@ -1,0 +1,35 @@
+name: n8n-ai-stack
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=localhost
+      - WEBHOOK_URL=http://localhost:5678/
+      - OLLAMA_HOST=ollama:11434
+    command: /bin/sh -c "n8n import:workflow --separate --input=/workflows && n8n start"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./workflows:/workflows
+    depends_on:
+      - ollama
+    networks:
+      - ai_network
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - ai_network
+
+volumes:
+  n8n_data:
+  ollama_data:
+
+networks:
+  ai_network:
+    driver: bridge
